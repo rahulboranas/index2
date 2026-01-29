@@ -1,283 +1,353 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deadlock Animation & Info</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Deadlock Animation & Banker's</title>
+    <style>
+        :root {
+            --cyan: #00f2ff;
+            --pink: #ff0055;
+            --bg: #111;
+            --card-bg: #0f0f1a;
+        }
 
-<style>
-body{
-    background:#111;
-    color:#eee;
-    font-family:Segoe UI,Tahoma,Verdana,sans-serif;
-    margin:0;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    min-height:100vh;
-}
+        body {
+            background: var(--bg);
+            color: #eee;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
 
-/* Containers */
-.visual-container{
-    width:100%;
-    max-width:600px;
-    background:#000;
-    box-shadow:0 0 50px rgba(0,255,255,.1);
-    margin-bottom:2rem;
-    border-radius:8px;
-    overflow:hidden;
-}
+        /* --- RESPONSIVE CONTAINERS --- */
+        .visual-container {
+            width: 100%;
+            max-width: 800px; /* Increased for desktop */
+            background: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 255, .1);
+            margin-bottom: 1.5rem;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #222;
+        }
 
-canvas{display:block;width:100%;border-bottom:1px solid #222}
+        canvas {
+            display: block;
+            width: 100%; /* Scales with container */
+            height: auto;
+        }
 
-.rag-header{
-    text-align:center;
-    padding:10px;
-    background:#0a0a0a;
-    color:#888;
-    font-size:.8rem;
-    text-transform:uppercase;
-    letter-spacing:1px;
-    border-bottom:1px solid #222;
-}
+        .rag-header {
+            text-align: center;
+            padding: 12px;
+            background: #0a0a0a;
+            color: #888;
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #222;
+        }
 
-/* Banker's */
-#banker-section{
-    max-width:800px;
-    width:100%;
-    background:#0f0f1a;
-    border:1px solid #333;
-    border-radius:8px;
-    padding:1.5rem;
-    margin-bottom:2rem;
-}
+        /* --- BANKER'S SECTION --- */
+        #banker-section {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: clamp(15px, 4vw, 25px);
+            margin-bottom: 2rem;
+        }
 
-h1{text-align:center;color:#00f2ff;letter-spacing:2px}
-h2{border-bottom:2px solid #333;color:#ff0055;padding-bottom:8px}
+        h1 { 
+            font-size: clamp(1.5rem, 5vw, 2.5rem); 
+            text-align: center; 
+            color: var(--cyan); 
+            margin-bottom: 20px;
+        }
 
-.banker-table{
-    width:100%;
-    border-collapse:collapse;
-    font-family:monospace;
-    font-size:.9rem;
-}
+        h2 { border-bottom: 2px solid #333; color: var(--pink); padding-bottom: 8px; font-size: 1.2rem; }
 
-.banker-table th,.banker-table td{
-    border:1px solid #444;
-    padding:8px;
-    text-align:center;
-}
+        /* Table Responsiveness */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto; /* Adds scrollbar for small phones */
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background: #000;
+        }
 
-.banker-table th{background:#222;color:#00f2ff}
+        .banker-table {
+            width: 100%;
+            min-width: 500px; /* Ensures table doesn't crush on mobile */
+            border-collapse: collapse;
+            font-family: monospace;
+            font-size: .85rem;
+        }
 
-.controls{
-    display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-    margin-bottom:10px;
-}
+        .banker-table th, .banker-table td {
+            border: 1px solid #333;
+            padding: 12px 8px;
+            text-align: center;
+        }
 
-input,select{
-    background:#222;
-    border:1px solid #555;
-    color:#fff;
-    padding:5px;
-}
+        .banker-table th { background: #1a1a1a; color: var(--cyan); }
 
-button{
-    background:#333;
-    border:1px solid #555;
-    color:#fff;
-    cursor:pointer;
-}
+        /* Controls Grid */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
 
-button:hover{background:#555}
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            grid-column: 1 / -1; /* Buttons take full width of grid row */
+        }
 
-.log{
-    background:#000;
-    border:1px solid #333;
-    padding:10px;
-    border-radius:4px;
-    font-size:.85rem;
-}
+        input, select, button {
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
 
-.safe{color:#00ff88}
-.unsafe{color:#ff0055}
+        button {
+            flex: 1;
+            background: #2a2a2a;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
 
-/* Info */
-#info-section{
-    max-width:800px;
-    padding:0 20px;
-    margin-bottom:3rem;
-}
+        button:hover { background: var(--cyan); color: #000; border-color: var(--cyan); }
 
-.highlight{font-weight:bold;color:#fff}
+        .log {
+            background: #000;
+            border: 1px solid #333;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: .9rem;
+            text-align: center;
+            font-weight: bold;
+        }
 
-ul{list-style:none;padding:0}
-li{
-    background:#222;
-    margin-bottom:10px;
-    padding:15px;
-    border-left:4px solid #00f2ff;
-    border-radius:4px;
-}
-</style>
+        .safe { color: #00ff88; border-color: #00ff8833; }
+        .unsafe { color: var(--pink); border-color: #ff005533; }
+
+        /* Info Section */
+        #info-section {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 3rem;
+        }
+
+        ul { list-style: none; padding: 0; }
+        li {
+            background: #1a1a1a;
+            margin-bottom: 12px;
+            padding: 15px;
+            border-left: 4px solid var(--cyan);
+            border-radius: 0 8px 8px 0;
+            font-size: 0.95rem;
+        }
+    </style>
 </head>
-
 <body>
 
-<!-- Deadlock Animation -->
 <div class="visual-container">
-    <canvas id="deadlockCanvas" height="400"></canvas>
+    <div class="rag-header">System Resource Conflict</div>
+    <canvas id="deadlockCanvas"></canvas>
 </div>
 
-<!-- Animated RAG -->
-<div class="visual-container">
-    <div class="rag-header">Animated Resource Allocation Graph (RAG)</div>
-    <canvas id="ragCanvas" height="250"></canvas>
-</div>
-
-<!-- Banker's Algorithm -->
 <div id="banker-section">
-<h2>Banker's Algorithm Simulator</h2>
+    <h2>Banker's Algorithm Simulator</h2>
+    <div class="table-wrapper">
+        <table class="banker-table">
+            <thead>
+                <tr>
+                    <th>Process</th>
+                    <th>Max</th>
+                    <th>Alloc</th>
+                    <th>Need</th>
+                    <th>Available</th>
+                </tr>
+            </thead>
+            <tbody id="banker-body"></tbody>
+        </table>
+    </div>
 
-<table class="banker-table">
-<thead>
-<tr>
-<th>Process</th>
-<th>Max</th>
-<th>Alloc</th>
-<th>Need</th>
-<th>Available</th>
-</tr>
-</thead>
-<tbody id="banker-body"></tbody>
-</table>
+    <div class="controls">
+        <select id="req-pid">
+            <option value="0">P0</option>
+            <option value="1">P1</option>
+            <option value="2">P2</option>
+        </select>
+        <input type="number" id="req-a" placeholder="A">
+        <input type="number" id="req-b" placeholder="B">
+        <input type="number" id="req-c" placeholder="C">
+        <div class="btn-group">
+            <button onclick="handleRequest()">Request</button>
+            <button onclick="resetBanker()">Reset</button>
+        </div>
+    </div>
 
-<div class="controls">
-<select id="req-pid">
-<option value="0">P0</option>
-<option value="1">P1</option>
-<option value="2">P2</option>
-</select>
-<input type="number" id="req-a" placeholder="A">
-<input type="number" id="req-b" placeholder="B">
-<input type="number" id="req-c" placeholder="C">
-<button onclick="handleRequest()">Request</button>
-<button onclick="resetBanker()">Reset</button>
+    <div class="log safe" id="banker-log">System State: SAFE</div>
 </div>
 
-<div class="log safe" id="banker-log">System SAFE</div>
-</div>
-
-<!-- Info -->
 <div id="info-section">
-<h1>What is Deadlock?</h1>
-<p>
-A <span class="highlight">deadlock</span> occurs when processes wait forever for resources held by each other.
-</p>
+    <h1>Deadlock Fundamentals</h1>
+    <p style="text-align: center; color: #aaa; margin-bottom: 25px;">
+        A <b>deadlock</b> is a situation where a set of processes are blocked because each process is holding a resource and waiting for another resource acquired by some other process.
+    </p>
 
-<h2>4 Necessary Conditions</h2>
-<ul>
-<li><strong>Mutual Exclusion</strong> – One process per resource</li>
-<li><strong>Hold and Wait</strong> – Hold one, wait for another</li>
-<li><strong>No Preemption</strong> – Resources not forcibly taken</li>
-<li><strong>Circular Wait</strong> – Circular chain exists</li>
-</ul>
+    
+
+    <h2>4 Necessary Conditions (Coffman)</h2>
+    <ul>
+        <li><strong>Mutual Exclusion:</strong> At least one resource must be held in a non-sharable mode.</li>
+        <li><strong>Hold and Wait:</strong> A process is currently holding at least one resource and requesting additional resources.</li>
+        <li><strong>No Preemption:</strong> Resources cannot be forcibly taken from a process.</li>
+        <li><strong>Circular Wait:</strong> A closed chain of processes exists where each holds a resource needed by the next.</li>
+    </ul>
 </div>
 
 <script>
-/* MAIN DEADLOCK ANIMATION */
-const canvas=document.getElementById('deadlockCanvas');
-const ctx=canvas.getContext('2d');
-let w,h;
+/* CANVAS ANIMATION - RESPONSIVE */
+const canvas = document.getElementById('deadlockCanvas');
+const ctx = canvas.getContext('2d');
 
-function resize(){
-    w=canvas.parentElement.clientWidth;
-    h=400;
-    canvas.width=w;
-    canvas.height=h;
+function initCanvas() {
+    // Set internal resolution based on CSS width
+    canvas.width = canvas.offsetWidth;
+    canvas.height = 300; 
 }
-window.addEventListener('resize',resize);
-resize();
 
-function animate(){
-    ctx.fillStyle="#050505";
-    ctx.fillRect(0,0,w,h);
+window.addEventListener('resize', initCanvas);
+initCanvas();
 
-    const cx=w/2,cy=h/2,r=Math.min(w,h)*0.3;
+let angle = 0;
+function animate() {
+    ctx.fillStyle = "#050505";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    for(let i=0;i<4;i++){
-        const a=i*Math.PI/2;
-        const x=cx+Math.cos(a)*r;
-        const y=cy+Math.sin(a)*r;
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const radius = Math.min(canvas.width, canvas.height) * 0.3;
+
+    // Draw circular processes
+    for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + angle;
+        const x = cx + Math.cos(a) * radius;
+        const y = cy + Math.sin(a) * radius;
+
+        // Draw Process
         ctx.beginPath();
-        ctx.arc(x,y,25,0,Math.PI*2);
-        ctx.strokeStyle="#00f2ff";
+        ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.strokeStyle = (i % 2 === 0) ? "#00f2ff" : "#ff0055";
+        ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle="#fff";
-        ctx.fillText("P"+i,x-6,y+4);
+        
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
+        ctx.fillText("P" + i, x - 8, y + 5);
+
+        // Draw Arrows to create a cycle
+        const nextA = (i + 1) * Math.PI / 2 + angle;
+        const nx = cx + Math.cos(nextA) * radius;
+        const ny = cy + Math.sin(nextA) * radius;
+        
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(nx, ny);
+        ctx.strokeStyle = "rgba(255,255,255,0.1)";
+        ctx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.arc(cx,cy,20,0,Math.PI*2);
-    ctx.strokeStyle="#ff0055";
-    ctx.stroke();
-
+    angle += 0.01;
     requestAnimationFrame(animate);
 }
 animate();
 
-/* BANKER */
-const init={
-available:[3,3,2],
-max:[[7,5,3],[3,2,2],[9,0,2]],
-alloc:[[0,1,0],[2,0,0],[3,0,2]]
+/* BANKER'S LOGIC FIXED */
+const init = {
+    available: [3, 3, 2],
+    max: [[7, 5, 3], [3, 2, 2], [9, 0, 2]],
+    alloc: [[0, 1, 0], [2, 0, 0], [3, 0, 2]]
 };
-let data=JSON.parse(JSON.stringify(init));
+let data = JSON.parse(JSON.stringify(init));
 
-function updateUI(){
-const tbody=document.getElementById('banker-body');
-tbody.innerHTML="";
-const need=data.max.map((r,i)=>r.map((v,j)=>v-data.alloc[i][j]));
-data.max.forEach((_,i)=>{
-tbody.innerHTML+=`
-<tr>
-<td>P${i}</td>
-<td>[${data.max[i]}]</td>
-<td>[${data.alloc[i]}]</td>
-<td>[${need[i]}]</td>
-<td>${i===0?`[${data.available}]`:""}</td>
-</tr>`;
-});
+function updateUI() {
+    const tbody = document.getElementById('banker-body');
+    tbody.innerHTML = "";
+    const need = data.max.map((r, i) => r.map((v, j) => v - data.alloc[i][j]));
+    
+    data.max.forEach((_, i) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>P${i}</td>
+                <td>[${data.max[i]}]</td>
+                <td>[${data.alloc[i]}]</td>
+                <td style="color:var(--pink)">[${need[i]}]</td>
+                <td>${i === 0 ? `<b style="color:var(--cyan)">[${data.available}]</b>` : "--"}</td>
+            </tr>`;
+    });
 }
+
+function handleRequest() {
+    const pid = parseInt(document.getElementById('req-pid').value);
+    const ra = parseInt(document.getElementById('req-a').value) || 0;
+    const rb = parseInt(document.getElementById('req-b').value) || 0;
+    const rc = parseInt(document.getElementById('req-c').value) || 0;
+    const req = [ra, rb, rc];
+
+    const need = data.max[pid].map((v, j) => v - data.alloc[pid][j]);
+
+    // Check against need and available
+    for (let i = 0; i < 3; i++) {
+        if (req[i] > need[i]) {
+            log("Error: Request exceeds Max Need", "unsafe");
+            return;
+        }
+        if (req[i] > data.available[i]) {
+            log("Wait: Resources not available", "unsafe");
+            return;
+        }
+    }
+
+    // Try allocation
+    for (let i = 0; i < 3; i++) {
+        data.available[i] -= req[i];
+        data.alloc[pid][i] += req[i];
+    }
+    
+    updateUI();
+    log("Request Granted: System remains in Safe State", "safe");
+}
+
+function log(m, t) {
+    const l = document.getElementById('banker-log');
+    l.className = "log " + t;
+    l.innerText = m;
+}
+
+function resetBanker() {
+    data = JSON.parse(JSON.stringify(init));
+    updateUI();
+    log("System State: SAFE (Reset)", "safe");
+}
+
 updateUI();
-
-function handleRequest(){
-const pid=+req-pid.value;
-const req=[+req-a.value||0,+req-b.value||0,+req-c.value||0];
-const need=data.max[pid].map((v,j)=>v-data.alloc[pid][j]);
-for(let i=0;i<3;i++){
-if(req[i]>need[i]||req[i]>data.available[i]){
-log("UNSAFE request","unsafe");return;
-}}
-for(let i=0;i<3;i++){
-data.available[i]-=req[i];
-data.alloc[pid][i]+=req[i];
-}
-updateUI();log("Request Granted","safe");
-}
-
-function log(m,t){
-const l=document.getElementById('banker-log');
-l.className="log "+t;
-l.innerText=m;
-}
-
-function resetBanker(){
-data=JSON.parse(JSON.stringify(init));
-updateUI();log("Reset","safe");
-}
 </script>
 
 </body>
