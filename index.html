@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deadlock Animation & Info</title>
+
+<style>
+body{
+    background:#111;
+    color:#eee;
+    font-family:Segoe UI,Tahoma,Verdana,sans-serif;
+    margin:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:100vh;
+}
+
+/* Containers */
+.visual-container{
+    width:100%;
+    max-width:600px;
+    background:#000;
+    box-shadow:0 0 50px rgba(0,255,255,.1);
+    margin-bottom:2rem;
+    border-radius:8px;
+    overflow:hidden;
+}
+
+canvas{display:block;width:100%;border-bottom:1px solid #222}
+
+.rag-header{
+    text-align:center;
+    padding:10px;
+    background:#0a0a0a;
+    color:#888;
+    font-size:.8rem;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    border-bottom:1px solid #222;
+}
+
+/* Banker's */
+#banker-section{
+    max-width:800px;
+    width:100%;
+    background:#0f0f1a;
+    border:1px solid #333;
+    border-radius:8px;
+    padding:1.5rem;
+    margin-bottom:2rem;
+}
+
+h1{text-align:center;color:#00f2ff;letter-spacing:2px}
+h2{border-bottom:2px solid #333;color:#ff0055;padding-bottom:8px}
+
+.banker-table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:monospace;
+    font-size:.9rem;
+}
+
+.banker-table th,.banker-table td{
+    border:1px solid #444;
+    padding:8px;
+    text-align:center;
+}
+
+.banker-table th{background:#222;color:#00f2ff}
+
+.controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+}
+
+input,select{
+    background:#222;
+    border:1px solid #555;
+    color:#fff;
+    padding:5px;
+}
+
+button{
+    background:#333;
+    border:1px solid #555;
+    color:#fff;
+    cursor:pointer;
+}
+
+button:hover{background:#555}
+
+.log{
+    background:#000;
+    border:1px solid #333;
+    padding:10px;
+    border-radius:4px;
+    font-size:.85rem;
+}
+
+.safe{color:#00ff88}
+.unsafe{color:#ff0055}
+
+/* Info */
+#info-section{
+    max-width:800px;
+    padding:0 20px;
+    margin-bottom:3rem;
+}
+
+.highlight{font-weight:bold;color:#fff}
+
+ul{list-style:none;padding:0}
+li{
+    background:#222;
+    margin-bottom:10px;
+    padding:15px;
+    border-left:4px solid #00f2ff;
+    border-radius:4px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Deadlock Animation -->
+<div class="visual-container">
+    <canvas id="deadlockCanvas" height="400"></canvas>
+</div>
+
+<!-- Animated RAG -->
+<div class="visual-container">
+    <div class="rag-header">Animated Resource Allocation Graph (RAG)</div>
+    <canvas id="ragCanvas" height="250"></canvas>
+</div>
+
+<!-- Banker's Algorithm -->
+<div id="banker-section">
+<h2>Banker's Algorithm Simulator</h2>
+
+<table class="banker-table">
+<thead>
+<tr>
+<th>Process</th>
+<th>Max</th>
+<th>Alloc</th>
+<th>Need</th>
+<th>Available</th>
+</tr>
+</thead>
+<tbody id="banker-body"></tbody>
+</table>
+
+<div class="controls">
+<select id="req-pid">
+<option value="0">P0</option>
+<option value="1">P1</option>
+<option value="2">P2</option>
+</select>
+<input type="number" id="req-a" placeholder="A">
+<input type="number" id="req-b" placeholder="B">
+<input type="number" id="req-c" placeholder="C">
+<button onclick="handleRequest()">Request</button>
+<button onclick="resetBanker()">Reset</button>
+</div>
+
+<div class="log safe" id="banker-log">System SAFE</div>
+</div>
+
+<!-- Info -->
+<div id="info-section">
+<h1>What is Deadlock?</h1>
+<p>
+A <span class="highlight">deadlock</span> occurs when processes wait forever for resources held by each other.
+</p>
+
+<h2>4 Necessary Conditions</h2>
+<ul>
+<li><strong>Mutual Exclusion</strong> – One process per resource</li>
+<li><strong>Hold and Wait</strong> – Hold one, wait for another</li>
+<li><strong>No Preemption</strong> – Resources not forcibly taken</li>
+<li><strong>Circular Wait</strong> – Circular chain exists</li>
+</ul>
+</div>
+
+<script>
+/* MAIN DEADLOCK ANIMATION */
+const canvas=document.getElementById('deadlockCanvas');
+const ctx=canvas.getContext('2d');
+let w,h;
+
+function resize(){
+    w=canvas.parentElement.clientWidth;
+    h=400;
+    canvas.width=w;
+    canvas.height=h;
+}
+window.addEventListener('resize',resize);
+resize();
+
+function animate(){
+    ctx.fillStyle="#050505";
+    ctx.fillRect(0,0,w,h);
+
+    const cx=w/2,cy=h/2,r=Math.min(w,h)*0.3;
+
+    for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        const x=cx+Math.cos(a)*r;
+        const y=cy+Math.sin(a)*r;
+        ctx.beginPath();
+        ctx.arc(x,y,25,0,Math.PI*2);
+        ctx.strokeStyle="#00f2ff";
+        ctx.stroke();
+        ctx.fillStyle="#fff";
+        ctx.fillText("P"+i,x-6,y+4);
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx,cy,20,0,Math.PI*2);
+    ctx.strokeStyle="#ff0055";
+    ctx.stroke();
+
+    requestAnimationFrame(animate);
+}
+animate();
+
+/* BANKER */
+const init={
+available:[3,3,2],
+max:[[7,5,3],[3,2,2],[9,0,2]],
+alloc:[[0,1,0],[2,0,0],[3,0,2]]
+};
+let data=JSON.parse(JSON.stringify(init));
+
+function updateUI(){
+const tbody=document.getElementById('banker-body');
+tbody.innerHTML="";
+const need=data.max.map((r,i)=>r.map((v,j)=>v-data.alloc[i][j]));
+data.max.forEach((_,i)=>{
+tbody.innerHTML+=`
+<tr>
+<td>P${i}</td>
+<td>[${data.max[i]}]</td>
+<td>[${data.alloc[i]}]</td>
+<td>[${need[i]}]</td>
+<td>${i===0?`[${data.available}]`:""}</td>
+</tr>`;
+});
+}
+updateUI();
+
+function handleRequest(){
+const pid=+req-pid.value;
+const req=[+req-a.value||0,+req-b.value||0,+req-c.value||0];
+const need=data.max[pid].map((v,j)=>v-data.alloc[pid][j]);
+for(let i=0;i<3;i++){
+if(req[i]>need[i]||req[i]>data.available[i]){
+log("UNSAFE request","unsafe");return;
+}}
+for(let i=0;i<3;i++){
+data.available[i]-=req[i];
+data.alloc[pid][i]+=req[i];
+}
+updateUI();log("Request Granted","safe");
+}
+
+function log(m,t){
+const l=document.getElementById('banker-log');
+l.className="log "+t;
+l.innerText=m;
+}
+
+function resetBanker(){
+data=JSON.parse(JSON.stringify(init));
+updateUI();log("Reset","safe");
+}
+</script>
+
+</body>
+</html>
